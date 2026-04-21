@@ -169,13 +169,12 @@ class LiquidGlassTabBarController: UITabBarController, UITabBarControllerDelegat
 
 	// Updates the icon without destroying the TabBarItem
 	private func updateActionSymbolInPlace() {
-		guard let vcs = self.viewControllers else { return }
+        guard let vcs = self.viewControllers else { return }
 
-		// Find the action button (Tag 99)
-		if let actionVC = vcs.first(where: { $0.tabBarItem.tag == 99 }) {
-			actionVC.tabBarItem.image = UIImage(systemName: config.actionButtonSymbol)
-		}
-	}
+        if let actionVC = vcs.first(where: { $0.tabBarItem.tag == 99 }) {
+            actionVC.tabBarItem.image = self.resolveImage(named: config.actionButtonSymbol) // <-- Uses the new helper
+        }
+    }
 
 	private func performFullRebuild() {
 		var controllers: [UIViewController] = []
@@ -183,31 +182,34 @@ class LiquidGlassTabBarController: UITabBarController, UITabBarControllerDelegat
 
 		// Standard Tabs
 		for i in 0..<count {
-			let dummyVC = UIViewController()
-			dummyVC.view.backgroundColor = .clear
+            let dummyVC = UIViewController()
+            dummyVC.view.backgroundColor = .clear
 
-			let symbolName = i < config.symbols.count ? config.symbols[i] : "questionmark"
-			let label = i < config.labels.count ? config.labels[i] : ""
+            let symbolName = i < config.symbols.count ? config.symbols[i] : "questionmark"
+            let label = i < config.labels.count ? config.labels[i] : ""
 
-			dummyVC.tabBarItem = UITabBarItem(
-				title: label,
-				image: UIImage(systemName: symbolName),
-				tag: i
-			)
-			controllers.append(dummyVC)
-		}
+            // CHANGE THIS LINE:
+            dummyVC.tabBarItem = UITabBarItem(
+                title: label,
+                image: self.resolveImage(named: symbolName), // <-- Uses the new helper
+                tag: i
+            )
+            controllers.append(dummyVC)
+        }
 
 		// Action Button
-		if !config.actionButtonSymbol.isEmpty {
-			let actionVC = UIViewController()
-			actionVC.view.backgroundColor = .clear
+        if !config.actionButtonSymbol.isEmpty {
+            let actionVC = UIViewController()
+            actionVC.view.backgroundColor = .clear
 
-			let item = UITabBarItem(tabBarSystemItem: .search, tag: 99)
-			item.image = UIImage(systemName: config.actionButtonSymbol)
+            let item = UITabBarItem(tabBarSystemItem: .search, tag: 99)
+            
+            // CHANGE THIS LINE:
+            item.image = self.resolveImage(named: config.actionButtonSymbol) // <-- Uses the new helper
 
-			actionVC.tabBarItem = item
-			controllers.append(actionVC)
-		}
+            actionVC.tabBarItem = item
+            controllers.append(actionVC)
+        }
 
 		self.setViewControllers(controllers, animated: false)
 		updateSelectionAndColors()
@@ -251,4 +253,13 @@ class LiquidGlassTabBarController: UITabBarController, UITabBarControllerDelegat
 			channel.invokeMethod("valueChanged", arguments: ["index": tag])
 		}
 	}
+
+    private func resolveImage(named name: String) -> UIImage? {
+        // 1. Try to load custom asset from Xcode's Assets.xcassets
+        if let customImage = UIImage(named: name) {
+            return customImage
+        }
+        // 2. Fallback to Apple's built-in SF Symbols
+        return UIImage(systemName: name)
+    }
 }
